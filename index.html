@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BusRadar Mumbai</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F4F4F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101416" media="(prefers-color-scheme: dark)">
+<meta name="description" content="A Flightradar-style map of Mumbai's BEST buses moving along their routes by timetable. Search a route or stop, tap a bus for its next stops, scrub through the day.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BusRadar">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Colour tokens ("Street signage"). Light here; the same names in both dark blocks below (test/design.test.js checks this). */
+:root{color-scheme:light dark;
+--bg:#FFFFFF;--bg2:#F1F2F0;--bg3:#E1E4E3;--ink:#0E1113;--dim:#4A5258;--line:#CDD2D1;--edge:#0E1113;--seg-edge:#6B7378;--disabled:#757D82;--focus:#0E1113;
+--bus:#C1121B;--ac:#0B57A4;--on-plate:#FFFFFF;--sel:#FFC61A;--on-sel:#0E1113;--sel-soft:#FFF3C4;--tt:#6B3FD0;--on-tt:#FFFFFF;--tt-soft:#EFE8FF;--tt-ink:#4A24A6;
+--band:#0E1113;--on-band:#FFFFFF;--band-dim:#C5CCD0;--sheet-edge:transparent;--pri-h:#2A3036;--pri-p:#000000;
+--land:#F4F4F0;--city:#E5E5DF;--sea:#B3D2DB;--road:#C6C9C3;--road2:#9DA29B;--label:#454D53;--casing:#0E1113;--halo:#FFFFFF;--bar:#6B7378;
+--e1:0 2px 0 var(--edge);--e2:0 -6px 20px rgba(14,17,19,.18);--e3:0 18px 48px rgba(14,17,19,.42)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+--bg:#1F2428;--bg2:#2A3035;--bg3:#353C42;--ink:#F2F4F5;--dim:#A8B1B7;--line:#3A4247;--edge:#A3ADB4;--seg-edge:#8A949A;--disabled:#7D868C;--focus:#F2F4F5;
+--bus:#FF7367;--ac:#64B3FF;--on-plate:#0E1113;--sel:#FFC61A;--on-sel:#0E1113;--sel-soft:#3A3212;--tt:#C9B3FF;--on-tt:#1E0B4B;--tt-soft:#2D2445;--tt-ink:#DDCFFF;
+--band:#353D43;--on-band:#F2F4F5;--band-dim:#BAC2C7;--sheet-edge:#5B666D;--pri-h:#D3D9DC;--pri-p:#B9C1C6;
+--land:#101416;--city:#191E21;--sea:#0B2832;--road:#2C3438;--road2:#4A555B;--label:#B3BBC0;--casing:#0A0C0D;--halo:#0A0C0D;--bar:#8A949A;
+--e1:0 2px 0 #000000;--e2:0 -6px 20px rgba(0,0,0,.55);--e3:0 18px 48px rgba(0,0,0,.7)}}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;
+--bg:#1F2428;--bg2:#2A3035;--bg3:#353C42;--ink:#F2F4F5;--dim:#A8B1B7;--line:#3A4247;--edge:#A3ADB4;--seg-edge:#8A949A;--disabled:#7D868C;--focus:#F2F4F5;
+--bus:#FF7367;--ac:#64B3FF;--on-plate:#0E1113;--sel:#FFC61A;--on-sel:#0E1113;--sel-soft:#3A3212;--tt:#C9B3FF;--on-tt:#1E0B4B;--tt-soft:#2D2445;--tt-ink:#DDCFFF;
+--band:#353D43;--on-band:#F2F4F5;--band-dim:#BAC2C7;--sheet-edge:#5B666D;--pri-h:#D3D9DC;--pri-p:#B9C1C6;
+--land:#101416;--city:#191E21;--sea:#0B2832;--road:#2C3438;--road2:#4A555B;--label:#B3BBC0;--casing:#0A0C0D;--halo:#0A0C0D;--bar:#8A949A;
+--e1:0 2px 0 #000000;--e2:0 -6px 20px rgba(0,0,0,.55);--e3:0 18px 48px rgba(0,0,0,.7)}
+/* Type, motion and layout */
+:root{--f:Mukta,"Noto Sans Devanagari",system-ui,sans-serif;--d1:100ms;--d2:180ms;--d3:260ms;--ease:cubic-bezier(.2,.8,.2,1);--plate-w:68px;--sh:156px;--top:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+@media (forced-colors:active){#panel>.pk{border-bottom:1px solid CanvasText}:root,:root:not([data-theme=light]),:root[data-theme=dark]{--focus:Highlight;--edge:CanvasText;--seg-edge:CanvasText}.lg,.stops li::before,.stops i{forced-color-adjust:none}[aria-pressed=true],[aria-selected=true],.btn.pri{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;border-color:HighlightText!important}body.past::after{box-shadow:none;outline:4px solid Highlight;outline-offset:-4px}#tl #ph,#tl #ph::after{forced-color-adjust:none;background:CanvasText}#tl #ph::after{border-color:Canvas;box-shadow:0 0 0 2px CanvasText}.past #tl #ph,.past #tl #ph::after{background:Highlight}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--sea);color:var(--ink);font:500 17px/22px var(--f);overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Map: always full screen, everything else floats over it ---- */
+#map{position:fixed;inset:0;overflow:hidden;background:var(--sea);touch-action:none}
+#map canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+#top{cursor:grab}#top:active{cursor:grabbing}#top:focus-visible{outline:4px solid var(--focus);outline-offset:-4px}
+
+/* ---- Floating controls: 2 px ink edge, hard shadow, no blur ---- */
+.find input,#info,.ctl>button,.grp,#day,#hits{background:var(--bg);color:var(--ink);border:2px solid var(--edge);border-radius:4px;box-shadow:var(--e1)}
+
+/* ---- Header: search field and info (the time lives in the band) ---- */
+header{position:fixed;z-index:9;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(var(--top) + 8px) 8px 0;pointer-events:none}
+header>*{pointer-events:auto}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}h1 .wm{font:800 21px/30px var(--f);padding:0 8px}h1 .mu{font:700 17px/22px var(--f);color:var(--dim)}
+#sa{display:none;padding:var(--top) 0 var(--sb)}
+.find{flex:1;max-width:480px;position:relative}
+.find>.ic{position:absolute;left:10px;top:12px;pointer-events:none}
+.find input{width:100%;height:48px;padding:0 10px 0 40px}
+.find input::placeholder{color:var(--dim);opacity:1}
+.find input::-webkit-search-cancel-button{margin-right:2px}.find input:placeholder-shown::-webkit-search-cancel-button{display:none}
+#hits{position:absolute;inset:56px 0 auto;max-height:min(440px,calc(100dvh - 140px));overflow:auto;overscroll-behavior:contain}
+#hits:empty{display:none}
+#hits>.row:first-child{border-top:0}
+#info{flex:none;width:48px;height:48px;display:grid;place-items:center;padding:0}
+@media (max-width:819px){#hits{position:fixed;left:8px;right:8px;top:calc(var(--top) + 64px)}}   /* phones: results use the whole width under the header */
+
+/* ---- Map controls: fit, zoom pair, locate; shown by free map height (spec 3.4, body[data-ctl] from app.js) ---- */
+.ctl{position:fixed;z-index:7;right:8px;bottom:calc(var(--sh) + var(--sb) + 12px);display:grid;gap:8px;transition:bottom var(--d3) var(--ease)}
+.ctl>button,.grp button{width:44px;height:44px;display:grid;place-items:center;padding:0}
+.grp{display:grid;overflow:hidden}.grp button{border:0;background:var(--bg);color:var(--ink)}.grp button+button{border-top:2px solid var(--edge)}
+body:not([data-ctl*=f]) #zh,body:not([data-ctl*=z]) .grp,body:not([data-ctl*=l]) #loc,body[data-ctl=""] .ctl{display:none}
+
+/* ---- Time: a panel above the sheet on phones (opened from the band), a bar on desktop. Timeline, play, speed, close / Back to now ---- */
+#day{position:fixed;z-index:7;left:8px;right:8px;bottom:calc(var(--sh) + var(--sb) + 8px);display:none;padding:8px 10px;transition:bottom var(--d3) var(--ease)}
+.tpo #day{display:block}
+#tl{position:relative;height:56px;--bh:38px;touch-action:pan-y;cursor:ew-resize}
+#tl svg{position:absolute;left:0;top:2px;width:100%;height:var(--bh)}
+#tl .hrs span{position:absolute;bottom:0;transform:translateX(-50%);font:700 13px/16px var(--f);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+#ph,#nowt{position:absolute;left:0;top:0;pointer-events:none}
+#ph{width:4px;height:calc(var(--bh) + 4px);margin-left:-2px;background:var(--ink)}
+#ph::after{content:"";position:absolute;left:50%;top:-5px;width:18px;height:18px;margin-left:-9px;background:var(--ink);border:2px solid var(--bg);border-radius:50%;box-shadow:0 0 0 2px var(--ink)}
+.past #ph,.past #ph::after{background:var(--tt)}.past #ph::after{box-shadow:0 0 0 2px var(--tt)}
+#nowt{height:calc(var(--bh) + 2px);border-left:2px dashed var(--ink)}
+#nowt.r span{left:auto;right:10px}#nowt span{position:absolute;left:12px;top:-2px;padding:0 3px;background:var(--bg);color:var(--ink);font:800 13px/16px var(--f)}
+#time{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+#tl:focus-within{outline:3px solid var(--focus);outline-offset:2px;border-radius:2px}
+.tr{display:flex;align-items:center;gap:8px;margin-top:8px}
+.tr #spd{flex:1}
+#play .pl,#play.paused .pa{display:none}#play.paused .pl{display:block}
+#now{display:none}#now .ic{display:none}@media (max-width:999px){#now .ic{display:block}#now span{display:none}#now{padding:0 10px}}
+
+/* ---- Segmented controls: one style everywhere ---- */
+.seg{display:flex;border:2px solid var(--seg-edge);border-radius:4px;overflow:hidden;background:var(--bg)}
+.seg button{flex:1 1 auto;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:6px;padding:4px 10px;border:0;border-left:1px solid var(--seg-edge);background:var(--bg);color:var(--ink);font:700 15px/18px var(--f);font-variant-numeric:tabular-nums}
+.seg button:first-child{border-left:0}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline-offset:-5px}
+.seg .n{font-weight:500;font-variant-numeric:tabular-nums}.seg .lab{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pk>.fseg{margin-top:10px}
+.lg{flex:none;width:20px;height:6px;margin:4px 0;background:var(--bus)}.lg.a{width:12px;height:12px;margin:1px 4px;border-radius:50%;background:var(--ac)}
+.zoom-street .lg{width:22px;height:12px;margin:1px 0;border-radius:2px}.zoom-street .lg.a{border-radius:2px 0 0 2px;clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%)}
+[aria-pressed=true] .lg{box-shadow:0 0 0 1.5px var(--bg)}
+
+/* ---- Bottom sheet (phone) / side panel (desktop) ---- */
+#sheetbox{position:fixed;z-index:6;left:0;right:0;bottom:0;height:calc(var(--sh) + var(--sb));display:flex;flex-direction:column;background:var(--bg);border-radius:10px 10px 0 0;box-shadow:var(--e2),inset 0 1.5px 0 var(--sheet-edge);transition:height var(--d3) var(--ease);padding-bottom:var(--sb)}
+.dragging :is(#sheetbox,.ctl,#day){transition:none}body:not([data-snap="2"]) #sheetbox,.band{touch-action:none}
+/* Band: the top of the sheet, and its drag handle (#grab covers it; its buttons sit above). Ink at now, violet when the map shows another time. */
+.band{position:relative;flex:none;min-height:48px;display:flex;align-items:center;gap:8px;padding:8px 6px 4px 14px;background:var(--band);color:var(--on-band);box-shadow:inset 0 1.5px 0 var(--sheet-edge);border-radius:10px 10px 0 0;--focus:var(--on-band)}
+#grab{position:absolute;inset:0;z-index:0;padding:0;border:0;border-radius:inherit;background:none;color:inherit;cursor:grab;touch-action:none}
+#grab::before{content:"";position:absolute;top:4px;left:50%;width:32px;height:4px;margin-left:-16px;border-radius:2px;background:currentColor;opacity:.5}
+.band .tm{font:800 17px/22px var(--f);font-variant-numeric:tabular-nums;white-space:nowrap}
+.band .nt{flex:1;font:700 15px/18px var(--f);color:var(--band-dim)}
+.band .nt2{display:none;flex:1;flex-direction:column;font:700 15px/17px var(--f)}.band .nt2 span{font-weight:500}
+.band .bb{position:relative;z-index:1;flex:none;height:36px;display:flex;align-items:center;gap:6px;padding:0 10px 0 8px;border:2px solid var(--band-dim);border-radius:4px;background:none;color:inherit;font:700 15px/1 var(--f);white-space:nowrap}
+.band .bb::before{content:"";position:absolute;inset:-8px -2px -6px}
+.band .bb:active,.band .prs{transform:translateY(2px)}
+.band .l2{display:none}
+@media (max-width:399px){.band .l1{display:none}.band .l2{display:inline}}
+.band.past{background:var(--tt);color:var(--on-tt);box-shadow:none;--focus:var(--on-tt)}
+.band.past>.ic,.band.past .nt{display:none}.band.past .nt2{display:flex}
+.band.past #tbtn{order:-1;gap:4px;margin-left:-4px;padding:0 4px 0 6px;border-color:currentColor}
+.band.past #bnow{background:var(--bg);border-color:var(--bg);color:var(--ink)}
+body.past::after{content:"";position:fixed;inset:0;z-index:30;pointer-events:none;box-shadow:inset 0 0 0 4px var(--tt)}
+#sheetbox[data-h=peek] .clamp1{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+#sheetbox[data-h=peek] .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#panel{flex:1;overflow:auto;background:var(--bg);overscroll-behavior:contain}
+body:not([data-snap="2"]) #panel{overflow:hidden}
+body[data-snap="2"] #day{visibility:hidden}
+.tpo .ctl{bottom:calc(var(--sh) + var(--sb) + 148px)}
+#panel>*{padding-inline:16px}
+.top{padding-block:2px 12px}
+.big{font:800 40px/44px var(--f);font-variant-numeric:tabular-nums}
+.dim{color:var(--dim);font:500 15px/20px var(--f)}
+#panel h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:700 15px/18px var(--f);color:var(--dim);padding:16px 16px 6px}.sec i{font-style:normal;white-space:nowrap}
+:is(h2,.top,.count)[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+.pk>.htop{margin:0;padding:10px 16px 0}
+.count{display:flex;align-items:center;gap:12px}
+.count strong{display:block;font:700 17px/22px var(--f)}
+.foot{margin:12px 0 0;padding:14px 16px 20px;border-top:1px solid var(--line);font:500 15px/20px var(--f);color:var(--dim)}
+.wm{display:inline-block;padding:0 6px;border-radius:2px;background:var(--ink);color:var(--bg);font:800 15px/22px var(--f)}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:700 17px/22px var(--f);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;white-space:nowrap}.lnk.sm{font-size:15px}
+
+/* ---- Rows: plate column 68, names at x = 96, text wraps, never truncates ---- */
+.row{display:grid;grid-template-columns:var(--plate-w) minmax(0,1fr) auto;column-gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 12px 8px 16px;border:0;border-top:1px solid var(--line);background:var(--bg);text-align:left;font:500 17px/22px var(--f)}
+#panel .row{padding-inline:16px 12px}
+.row>span:nth-child(2){overflow-wrap:anywhere}
+.row em{font:700 15px/18px var(--f);font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}.row .dim{font-variant-numeric:tabular-nums}
+
+/* ---- Route plates: fixed 68 x 32; AC = cut corner ---- */
+.no{flex:none;display:inline-grid;place-items:center;width:68px;height:32px;border-radius:2px;background:var(--bus);color:var(--on-plate);font:800 17px/1 var(--f);font-variant-numeric:tabular-nums;white-space:nowrap}
+.no.s{font-size:15px}.no.xs{font-size:13px;letter-spacing:-.02em}
+.no.ac{background:var(--ac);clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%)}
+.no.big{width:auto;min-width:64px;height:52px;padding:0 10px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border-radius:4px;font:800 28px/28px var(--f)}
+.no.big.s{font-size:24px}.no.big.xs{font-size:20px}
+.no.big small{font:700 15px/16px var(--f);margin-top:1px}
+.no.big.ac{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+.stp{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;width:68px;height:32px;border:2px solid var(--ink);border-radius:2px;background:var(--bg);color:var(--ink);font:800 13px/1 var(--f);letter-spacing:.06em}
+
+/* ---- View header (back, title, close) and its answer, sticky at the top of the panel ---- */
+#panel>.pk{position:sticky;top:0;z-index:2;padding:0 0 12px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+.pk>*{margin-inline:16px}.pk>.vh{margin:0;display:flex;align-items:flex-start;gap:8px;padding:8px 4px 4px}
+.ib{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:none}
+.vh .mid{flex:1;display:flex;align-items:center;gap:10px;min-height:44px}
+.vh h2{font:700 17px/22px var(--f)}.vh h2.l{font:700 21px/26px var(--f)}
+.vh .sub{display:block;font:500 15px/20px var(--f);color:var(--dim)}
+.pk .bar .btn{white-space:normal;text-align:left;padding-block:6px}.pk .nx{margin-block:4px 8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:2px solid var(--edge);border-radius:4px;background:var(--bg);color:var(--ink);box-shadow:var(--e1);font:700 17px/22px var(--f);white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{color:var(--disabled);background:var(--bg);border-color:var(--line);box-shadow:none;cursor:default}
+.facts{display:flex;gap:4px 16px;padding-block:12px;flex-wrap:wrap}
+.facts b{display:block;font:800 17px/22px var(--f);font-variant-numeric:tabular-nums}
+.facts span{font:500 15px/20px var(--f);color:var(--dim)}
+
+/* ---- Stop view: next-buses strip, one group per route, up to two directions ---- */
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;max-height:30px;overflow:hidden;margin-block:0 8px;font:700 15px/30px var(--f)}
+.strip .it{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.strip strong{font:800 15px/22px var(--f);font-variant-numeric:tabular-nums}
+.no.mini{width:auto;height:22px;padding:0 6px;font-size:15px}.no.mini.ac{clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%)}
+#panel>.rg{display:flex;gap:12px;padding:0 0 0 16px;border-top:1px solid var(--line)}
+.rg>.no{margin-top:12px}.rg .dl{flex:1}
+.dr{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px 8px 0;border:0;background:var(--bg);color:var(--ink);text-align:left;font:500 17px/22px var(--f)}
+.dr+.dr{border-top:1px solid var(--line)}
+.dr .t{flex:1}.dr .to{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:700 17px/22px var(--f)}
+.dr .h{display:block;font:500 15px/20px var(--f);color:var(--dim);font-variant-numeric:tabular-nums}
+.w{flex:none;min-width:56px;text-align:right}.w b{display:block;font:800 21px/24px var(--f);font-variant-numeric:tabular-nums;white-space:nowrap}.w small{display:block;font:700 13px/16px var(--f);color:var(--dim);font-variant-numeric:tabular-nums}
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 10px;border:2px solid var(--ink);border-radius:16px;background:var(--bg);color:var(--ink);font:700 15px/1 var(--f);white-space:nowrap;vertical-align:middle}
+.chip::before{content:"";position:absolute;inset:-6px -2px}
+#panel>.empty{display:flex;gap:12px;margin:12px 16px;padding:14px;border:2px dashed var(--line);border-radius:4px;font:500 15px/20px var(--f);color:var(--dim)}.empty b{display:block;font:700 17px/22px var(--f);color:var(--ink)}
+.dr:focus-visible{outline-offset:-3px}
+
+/* ---- Route list: 6 px line, square markers, first and last filled ---- */
+#panel .stops{padding:4px 0 32px}
+.stops li{position:relative;padding-left:48px}
+.stops li::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:6px;background:var(--c)}
+.stops li:first-child::before{top:50%}.stops li:last-child::before{bottom:50%}
+.stops li::after{content:"";position:absolute;left:17px;top:50%;width:14px;height:14px;margin-top:-7px;background:var(--bg);border:3px solid var(--ink)}
+.stops li:first-child::after,.stops li:last-child::after{background:var(--ink)}
+.stops li.gone::after{border-color:var(--dim);width:10px;height:10px;margin-top:-5px;left:19px}
+.stops button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:48px;padding:4px 16px 4px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left;font:500 17px/22px var(--f)}
+.stops li:first-child button{border-top:0}
+.stops em{flex:none;font:700 15px/18px var(--f);font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--dim)}
+.stops .gone button{color:var(--dim)}.stops .next button{font-weight:800}.stops .next em{color:inherit}
+.stops i{position:absolute;z-index:1;left:14px;bottom:-11px;width:20px;height:22px;border-radius:2px;background:var(--c);box-shadow:0 0 0 1.5px var(--halo)}
+
+/* ---- States: hover only with a mouse; pressed in the frame of the tap (:active for a mouse, .prs from app.js for touch and pen); focus rings inside rows ---- */
+.find input,#info,.ctl button,.btn,.row,.stops button,.ib,.seg button,.dr,.chip{transition:background-color var(--d2),transform var(--d1),box-shadow var(--d1)}
+@media (hover:hover) and (pointer:fine){.find input:hover,#info:hover,.ctl button:hover,.btn:hover,.row:hover,.dr:hover,.chip:hover,.stops button:hover,.ib:hover,.seg button:not([aria-pressed=true]):hover{background:var(--bg2)}.lnk:hover{text-decoration-thickness:3px}.btn.pri:hover{background:var(--pri-h)}}
+#info:active,.ctl>button:active,.btn:active,#info.prs,.ctl>.prs,.btn.prs{transform:translateY(2px);box-shadow:none;background:var(--bg3);transition:none}.grp button:active,.grp .prs{background:var(--bg3)}
+.row:active,.stops button:active,.dr:active,.chip:active,.dr.prs,.chip.prs,.ib:active,.seg button:not([aria-pressed=true]):active,.row.prs,.stops .prs,.ib.prs,.seg .prs:not([aria-pressed=true]){background:var(--bg3);transition:none}.lnk:active,.lnk.prs{color:var(--dim)}
+.btn.pri:active,.btn.pri.prs{background:var(--pri-p)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#panel .row:focus-visible,#hits .row:focus-visible,.stops button:focus-visible{outline-offset:-3px}
+
+/* ---- Toast + about ---- */
+#toast{position:fixed;z-index:12;left:50%;bottom:calc(var(--sh) + var(--sb) + 12px);transform:translate(-50%,12px);min-height:44px;padding:10px 14px;border-radius:4px;background:#0E1113;color:#FFFFFF;box-shadow:var(--e3);font:500 15px/20px var(--f);max-width:min(344px,calc(100% - 16px));text-align:center;opacity:0;pointer-events:none;transition:opacity var(--d2),transform var(--d2)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.tpo #toast{bottom:calc(var(--sh) + var(--sb) + 148px)}
+dialog{border:0;border-radius:10px;background:var(--bg);color:var(--ink);max-width:560px;width:calc(100% - 32px);max-height:calc(100dvh - 32px);padding:22px;box-shadow:var(--e3)}
+dialog::backdrop{background:rgba(14,17,19,.62)}
+dialog p{margin-block:0 12px}dialog h2{padding:4px 0 12px;font:700 21px/26px var(--f)}dialog a{color:inherit}
+
+/* ---- Side panel: desktops, tablets and landscape phones (SIDE in app.js, same query) ---- */
+@media (min-width:820px), (orientation:landscape) and (max-height:500px) and (min-width:560px){
+:root{--sh:0px;--sb:0px;--pw:clamp(300px,44vw,340px)}
+header{left:14px;top:14px;right:auto;width:calc(var(--pw) - 4px);display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 8px;padding:6px 12px 12px}
+h1{position:static;width:auto;height:auto;overflow:visible;clip:auto;display:flex;align-items:center;gap:8px;min-height:44px}
+h1,#info{grid-row:1}.find{grid-row:2;grid-column:1/-1;max-width:none}
+#info{width:44px;height:44px;border:0;box-shadow:none}#hits{position:absolute;inset:56px 0 auto}
+#sheetbox{left:12px;top:12px;bottom:12px;right:auto;width:var(--pw);height:auto!important;padding:var(--hd2,120px) 0 0;border:2px solid var(--edge);border-radius:4px;box-shadow:none;overflow:hidden;transition:none}
+#grab,#tbtn,#bnow{display:none}
+.band{padding-top:4px;border-radius:0}
+body:not([data-snap="2"]) #panel{overflow:auto}
+body[data-snap="2"] #day{visibility:visible}
+.top{padding-top:14px}
+.ctl{right:12px;bottom:88px}
+#toast,.tpo #toast{top:12px;bottom:auto;left:calc(var(--pw) + 24px + (100% - var(--pw) - 24px) / 2);max-width:calc(100% - var(--pw) - 56px);transform:translate(-50%,-12px)}
+}
+@media (min-width:820px){:root{--pw:368px}}
+/* ---- Time bar: the side layouts that are not compact ---- */
+@media (min-width:820px) and (min-height:480px), (orientation:landscape) and (min-width:560px) and (min-height:480px) and (max-height:500px){
+#day{display:flex;align-items:center;gap:10px;left:calc(var(--pw) + 24px);right:12px;bottom:12px;height:64px;padding:0 8px}
+#day .tr{display:contents}#play{order:-1}#tl{flex:1;min-width:140px;height:48px;--bh:28px}.tr #spd{flex:0 1 200px;min-width:132px}#tpx{display:none}#now{display:inline-flex}#now[hidden]{display:inline-flex!important;visibility:hidden}
+}
+/* ---- Compact: short landscape screens. No brand row; the time opens from the band as a panel over the map's bottom-right (COMPACT in app.js) ---- */
+@media (orientation:landscape) and (min-width:560px) and (max-height:479.98px){
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);min-height:0}
+header{padding:8px 12px}.find{grid-row:1;grid-column:1}
+#tbtn,#bnow{display:flex}
+#day{left:calc(var(--pw) + 24px);right:12px;bottom:12px}
+.ctl{bottom:12px}
+}
+</style>
+</head>
+<body data-snap="0">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13zM15.4 15.4l5.1 5.1"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5.5M11.5 5.5L5 12l6.5 6.5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 0 1 0-17zM12 11v5.5M12 7v.01"/></symbol>
+<symbol id="i-locate" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 1 0 8a4 4 0 0 1 0-8zM12 2.5V5.5M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.5v15L19.5 12z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 0 1 0-17zM12 7.5V12l3 2"/></symbol>
+<symbol id="i-travel" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 3.5V8.5h5M12 8v4.5l3 2"/></symbol>
+<symbol id="i-now" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4.5 4.5l9.5 7.5-9.5 7.5zM15.5 4.5H19.5v15H15.5z"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5"/></symbol>
+<symbol id="i-chevup" viewBox="0 0 24 24"><path d="M5.5 15L12 8.5l6.5 6.5"/></symbol>
+<symbol id="i-chevdown" viewBox="0 0 24 24"><path d="M5.5 9L12 15.5 18.5 9"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M3.5 9V3.5H9M15 3.5h5.5V9M20.5 15v5.5H15M9 20.5H3.5V15"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><path d="M6.5 2.5h11v8.5h-11zM12 11v10.5M8.5 21.5h7"/></symbol>
+<symbol id="i-bus" viewBox="0 0 24 24"><path d="M5.5 3.5h13v14h-13zM5.5 11h13M8.5 17.5v3M15.5 17.5v3M8.5 14.25v.5M15.5 14.25v.5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-offline" viewBox="0 0 24 24"><path d="M4.5 20.5v-2M9.5 20.5v-6M14.5 20.5v-4M19.5 20.5v-14M3 3.5l18 14"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path stroke-width="3.5" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+</svg>
+<header>
+<h1><span class="wm">BusRadar</span> <span class="mu">Mumbai</span></h1><i id="sa"></i>
+<div class="find" role="search"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search route or stop" aria-label="Search a route number or stop"><div id="hits"></div></div>
+<button id="info" aria-label="About this map"><svg class="ic" width="26" height="26" aria-hidden="true"><use href="#i-info"/></svg></button>
+</header>
+
+<section id="map" aria-label="Map of buses">
+<canvas id="base"></canvas><canvas id="top" tabindex="0" role="application" aria-roledescription="map" aria-label="Bus map" aria-describedby="maph"></canvas><p id="maph" class="sr">Arrow keys pan, plus and minus zoom, Escape closes the selection. Buses and stops are listed in the panel.</p>
+</section>
+
+<div class="ctl"><button id="zh" aria-label="Show the whole city" title="Show the whole city"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="#i-fit"/></svg></button><div class="grp"><button id="zi" aria-label="Zoom in" title="Zoom in (+)"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="zo" aria-label="Zoom out" title="Zoom out (−)"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="#i-minus"/></svg></button></div><button id="loc" aria-label="Find the stop nearest me" title="Find the stop nearest me"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="#i-locate"/></svg></button></div>
+
+<div id="day" role="group" aria-label="Time controls"><div id="tl"><svg aria-hidden="true"></svg><div class="hrs" aria-hidden="true"></div><i id="nowt" hidden><span>NOW</span></i><i id="ph"></i><input id="time" type="range" min="240" max="1679" step="1" aria-label="Time of day"></div><div class="tr"><button class="ib" id="play" aria-label="Pause"><svg class="ic pl" width="24" height="24" aria-hidden="true"><use href="#i-play"/></svg><svg class="ic pa" width="24" height="24" aria-hidden="true"><use href="#i-pause"/></svg></button><div id="spd" class="seg" role="group" aria-label="Speed"><button aria-pressed="true">1×</button><button aria-pressed="false">10×</button><button aria-pressed="false">60×</button></div><button class="ib" id="tpx" data-go="time" aria-label="Hide time controls"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button><button class="btn pri" id="now" title="Back to now (N)" aria-label="Back to now" hidden><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-now"/></svg><span>Back to now</span></button></div></div>
+<div id="sheetbox"><div id="band" class="band"><button id="grab" aria-label="Expand details" aria-expanded="false"></button><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-clock"/></svg><span class="tm">--:--</span><span class="nt">Timetable, not GPS</span><span class="nt2"><b>Paused · not now</b><span>Timetable, not GPS</span></span><button id="tbtn" class="bb" data-go="time" aria-expanded="false" aria-controls="day" aria-label="Change time"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-travel"/></svg><span class="l1">Change time</span><span class="l2">Time</span></button><button id="bnow" class="bb" data-go="now" aria-label="Back to now" hidden><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-now"/></svg>Now</button></div><main id="panel" aria-live="off"><div class="top"><p class="big" id="load">Loading</p><p class="dim">Routes, stops and timetable</p></div></main></div>
+
+
+<div id="toast" aria-hidden="true"></div><p id="say" class="sr" role="status"></p>
+
+<dialog id="about" aria-labelledby="ab"><h2 id="ab">About this map</h2>
+<p><b>Bus positions here come from the timetable, not from GPS.</b> Each bus is drawn where it should be at this minute. Traffic, delays, breakdowns and cancelled trips are not shown, so do not rely on it to catch a bus.</p>
+<p>Times are for ordinary weekdays, Saturdays and Sundays. Public holidays are not marked. Times between the first and last stop of a trip are estimates.</p>
+<p>The map asks one function where the buses are. A GTFS-Realtime feed from the operator can take its place, and search, route and stop pages stay the same.</p>
+<p><b>If something breaks,</b> the app sends a short error report to this site: the error, the app version, your browser and screen size. It never includes your location, what you searched for, or which route you were looking at, and no one is identified.</p>
+<p><b>Speed measurements.</b> Once per visit the app sends how fast it loaded and how smoothly the map ran (a few numbers, your screen width and connection type). There is no ID, no cookie, no location and no search text, and nothing is sent if your browser has Do Not Track or Global Privacy Control switched on.</p>
+<p>The location button uses your position only on this device to find the nearest stop. Nothing is sent anywhere.</p>
+<p>Route numbers starting with A- are shown as AC services. This is an independent demo. It is not made, run or approved by BEST or Chalo.</p>
+<p class="dim" id="valid"></p>
+<p class="dim">Timetable and stops: <a href="https://github.com/croyla/mumbai-gtfs">croyla/mumbai-gtfs</a>, November 2026 (MIT-0). Route lines: <a href="https://github.com/reclaimchennai/India_GTFS">India_GTFS</a> by reclaim.city. Coast, city outline and station places: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), via mumbai-trains-live and TracksideTransport.</p>
+<button class="btn" id="close">Close</button></dialog>
+<script src="report.js"></script>
+<script src="vitals.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

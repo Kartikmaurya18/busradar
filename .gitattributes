@@ -1,0 +1,4 @@
+# Keep LF everywhere: the build checks index.html byte for byte, and CRLF breaks it
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

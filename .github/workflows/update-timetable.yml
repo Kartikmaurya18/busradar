@@ -1,0 +1,58 @@
+name: Update timetable
+# Every Monday: fetch the latest BEST timetable, rebuild data/, check it, and open a pull request if anything changed.
+# Merging the pull request deploys it (Cloudflare Pages builds from main).
+on:
+  schedule:
+    - cron: "30 2 * * 1"      # 08:00 India time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+
+      - name: Rebuild the data from the latest feed
+        # Exits with an error, and writes nothing, if the new data fails its safety checks.
+        shell: bash            # bash with pipefail, so a failure inside the pipe fails the step
+        timeout-minutes: 45    # street-path lookups run at about 1 per second
+        env:
+          OSRM_URL: ${{ vars.OSRM_URL }}   # optional repository variable: your own OSRM server. Empty means the public demo server
+        run: node scripts/update-gtfs.js | tee update.log
+
+      - id: changed
+        run: |
+          if [ -z "$(git status --porcelain -- data)" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Run the tests on the new data
+        if: steps.changed.outputs.changed == 'true'
+        run: |
+          npm test
+          npm run build
+
+      - name: Open a pull request
+        if: steps.changed.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="timetable/$(date -u +%Y-%m-%d)"
+          git config user.name "busradar-bot"
+          git config user.email "busradar-bot@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add data
+          git commit -m "Update timetable data ($(date -u +%Y-%m-%d))"
+          git push --force origin "$branch"
+          { echo "Automatic timetable update from the BEST GTFS feed."; echo; echo '```'; tail -n 12 update.log; echo '```'; echo; echo "Unit tests and the build passed on this data. Review the numbers above (route patterns, stops, straight lines), then merge to deploy."; } > body.md
+          gh pr create --title "Update timetable data ($(date -u +%Y-%m-%d))" --body-file body.md --base main --head "$branch" || gh pr edit "$branch" --body-file body.md
+
+      - name: Warn if the timetable is about to run out
+        # Fails the run (and so sends a notification) when less than 14 days of timetable remain.
+        run: node scripts/check-expiry.js 14

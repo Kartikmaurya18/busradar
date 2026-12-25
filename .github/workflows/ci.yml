@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Unit tests (timetable maths, GTFS converter, data checks)
+        run: npm test
+      - name: Check the shipped data
+        run: npm run validate
+      - name: Build
+        run: npm run build
+      - name: Performance budget (fails if the site gets heavier)
+        run: npm run budget
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests (phone and desktop, offline, security headers)
+        run: npx playwright test
+        env: { CI: "true" }
+      - name: Keep the report if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-report, path: playwright-report/, retention-days: 7 }

@@ -1,0 +1,25 @@
+{
+  "name": "busradar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "BusRadar Mumbai - timetable-driven bus map (static site)",
+  "scripts": {
+    "fonts": "node scripts/fetch-fonts.js",
+    "test": "node --test \"test/*.test.js\"",
+    "validate": "node scripts/validate-data.js",
+    "update": "node scripts/update-gtfs.js",
+    "test:e2e": "playwright test",
+    "build": "node scripts/build.js",
+    "preview": "node scripts/build.js && node scripts/serve.js dist 8765",
+    "deploy": "npm run build && npx --yes wrangler pages deploy dist --project-name busradar",
+    "budget": "node scripts/check-budget.js",
+    "vitals": "node scripts/vitals-report.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

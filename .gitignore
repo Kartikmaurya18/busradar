@@ -1,0 +1,8 @@
+dist/
+node_modules/
+.wrangler/
+playwright-report/
+test-results/
+update.log
+body.md
+.github/modernize/
